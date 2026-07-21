@@ -1,8 +1,8 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class Bullet : MonoBehaviour
 {
-    [Header("Settings")]
+    [Header("설정")]
     public int   damage   = 1;
     public float lifetime = 5f;
 
@@ -39,7 +39,7 @@ public class Bullet : MonoBehaviour
             return;
         }
 
-        // 플랫폼/벽 등 충돌 시 소멸
+
         if (other.GetComponent<PlayerController>() == null)
             Destroy(gameObject);
     }

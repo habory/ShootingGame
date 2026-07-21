@@ -1,6 +1,6 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
-// 1. ½º³ªÀÌÆÛ
+// 1.
 public class SniperWeapon : IWeapon {
     public void Execute(PlayerController player, WeaponData config) {
         player.Invoke("Fire", 0f);
@@ -8,7 +8,7 @@ public class SniperWeapon : IWeapon {
     }
 }
 
-// 2. ¸®º¼¹ö
+// 2.
 public class RevolverWeapon : IWeapon {
     public void Execute(PlayerController player, WeaponData config) {
         if (player.currentAmmo > 0) {
@@ -19,7 +19,7 @@ public class RevolverWeapon : IWeapon {
     }
 }
 
-// 3. ¸Ó½Å°Ç
+// 3. Ó½Å°
 public class MachineGunWeapon : IWeapon {
     public void Execute(PlayerController player, WeaponData config) {
         if (player.currentAmmo > 0) {

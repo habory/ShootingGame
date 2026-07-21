@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 
@@ -6,11 +6,11 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    [Header("Players")]
+    [Header("플레이어")]
     public PlayerHealth player1Health;
     public PlayerHealth player2Health;
 
-    [Header("Game Over UI")]
+    [Header("GameOverUI")]
     public GameObject gameOverPanel;
     public TextMeshProUGUI winnerText;
 
@@ -41,8 +41,10 @@ public class GameManager : MonoBehaviour
             gameOverPanel.SetActive(true);
         }
 
-        player1Health.GetComponent<PlayerController>()?.Die();
-        player2Health.GetComponent<PlayerController>()?.Die();
+        PlayerController p1 = player1Health.GetComponent<PlayerController>();
+        PlayerController p2 = player2Health.GetComponent<PlayerController>();
+        if (p1 != null) p1.enabled = false;
+        if (p2 != null) p2.enabled = false;
     }
 
     public void Restart() {

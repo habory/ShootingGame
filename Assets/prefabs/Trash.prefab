@@ -132,6 +132,7 @@ MonoBehaviour:
   trashAnimator: {fileID: 0}
   explodedBoolName: Exploded
   trashPrefab: {fileID: 0}
+  explosionPrefab: {fileID: 629332956052397318, guid: 119bf5232fb041a42ac39c25963f8579, type: 3}
 --- !u!222 &2093058210844496650
 CanvasRenderer:
   m_ObjectHideFlags: 0

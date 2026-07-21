@@ -1,13 +1,13 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 public class HealthBarUI : MonoBehaviour
 {
-    [Header("Players")]
+    [Header("플레이어")]
     public PlayerHealth player1Health;
     public PlayerHealth player2Health;
 
-    [Header("HP Bar Images (Fill)")]
+    [Header("HPBarImages(Fill)")]
     public Image player1Bar;
     public Image player2Bar;
 

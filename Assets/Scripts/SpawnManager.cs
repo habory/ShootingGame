@@ -1,13 +1,13 @@
-using UnityEngine;
+癤퓎sing UnityEngine;
 
 public class SpawnManager : MonoBehaviour {
     public static SpawnManager Instance;
 
     public Transform[] roomSpawnPoints;
 
-    [Header("상자 프리팹")]
-    public GameObject itemBoxPrefab;   // 아이템 상자
-    public GameObject weaponBoxPrefab; // 무기 상자
+    [Header("")]
+    public GameObject itemBoxPrefab;
+    public GameObject weaponBoxPrefab;
 
     private void Awake() {
         if (Instance == null) Instance = this;
@@ -37,7 +37,7 @@ public class SpawnManager : MonoBehaviour {
             safetyLoop++;
         }
 
-        // 4. 프리팹 생성
+        // 4.
         if (itemBoxPrefab != null) {
             GameObject itemBox = Instantiate(itemBoxPrefab, itemBoxPos, Quaternion.identity);
             itemBox.name = "Spawned_ItemBox";

@@ -1,26 +1,26 @@
-using System.Collections;
+Ôªøusing System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class MapManager : MonoBehaviour {
     public static MapManager Instance;
 
-    [Header("«√∑π¿ÃæÓ ø¨∞·")]
+    [Header("ÌîåÎ†àÏù¥Ïñ¥")]
     public PlayerController player1;
     public PlayerController player2;
 
-    [Header("ƒ´∏ﬁ∂Û ø¨∞·")]
+    [Header("Ïπ¥Î©îÎùº")]
     public Transform mainCamera;
 
-    [Header("¿⁄µø¡§∑ƒ º≥¡§")]
+    [Header("Î∞∞ÏπòÏÑ§Ï†ï")]
     public Transform mapContainer;
     public List<float> cameraXPositions = new List<float>();
 
-    [Header("º≥¡§")]
+    [Header("ÏÑ§Ï†ï")]
     public float screenEntryOffset = 12f;
     private int currentMapIndex = 4;
 
-    [ContextMenu("¿⁄µø ¡¬«•∞ËªÍ")]
+    [ContextMenu("Generate Positions")]
     public void GeneratePositions() {
         if (mapContainer == null) return;
 
@@ -36,7 +36,6 @@ public class MapManager : MonoBehaviour {
         foreach (Transform child in children) {
             cameraXPositions.Add(child.position.x);
         }
-        Debug.Log($"∏ ¡¬«• ¿⁄µøª˝º∫ øœ∑· (√— {cameraXPositions.Count}∞≥)");
     }
 
     void Awake() {
@@ -62,7 +61,6 @@ public class MapManager : MonoBehaviour {
         bool isLeftWall = triggeredWall.isLeftBoundary;
         int oldIndex = currentMapIndex;
 
-        // øﬁ¬  ∫Æ)ø° ∫Œµ˙«˚¿∏∏È øﬁ¬  πÊ¿∏∑Œ(--), ø¿∏•¬  ∫Æø° ∫Œµ˙«˚¿∏∏È ø¿∏•¬  πÊ¿∏∑Œ(++)
         if (isLeftWall && currentMapIndex > 0) {
             currentMapIndex--;
         }
@@ -70,6 +68,13 @@ public class MapManager : MonoBehaviour {
             currentMapIndex++;
         }
         else {
+            if (GameManager.Instance != null) {
+                if (isLeftWall) {
+                    GameManager.Instance.OnPlayerDied(GameManager.Instance.player1Health);
+                } else {
+                    GameManager.Instance.OnPlayerDied(GameManager.Instance.player2Health);
+                }
+            }
             return;
         }
 
@@ -78,13 +83,18 @@ public class MapManager : MonoBehaviour {
         float targetX = cameraXPositions[currentMapIndex];
         float deltaX = targetX - cameraXPositions[oldIndex];
 
-        // ƒ´∏ﬁ∂Û ¿Ãµø
         if (mainCamera != null) mainCamera.position = new Vector3(targetX, mainCamera.position.y, mainCamera.position.z);
 
-        // æ≤∑π±‚ ∞≠¡¶ ¡ﬂæ” ¿Ãµø
         if (trash != null) {
             trash.transform.SetParent(null);
-            trash.transform.position = new Vector3(targetX, trash.transform.position.y, trash.transform.position.z);
+
+            float trashNextX = targetX;
+            if (isLeftWall) {
+                trashNextX = targetX + (screenEntryOffset - 1f);
+            } else {
+                trashNextX = targetX - (screenEntryOffset - 1f);
+            }
+            trash.transform.position = new Vector3(trashNextX, trash.transform.position.y, trash.transform.position.z);
 
             Rigidbody2D trashRb = trash.GetComponent<Rigidbody2D>();
             if (trashRb != null) {
@@ -99,6 +109,7 @@ public class MapManager : MonoBehaviour {
     }
 
     private IEnumerator ExecutePlayerTeleport(float deltaX, float targetX, bool isLeftWall) {
+        player1.isTeleporting = true; player2.isTeleporting = true;
         player1.enabled = false; player2.enabled = false;
         Rigidbody2D rb1 = player1.GetComponent<Rigidbody2D>();
         Rigidbody2D rb2 = player2.GetComponent<Rigidbody2D>();
@@ -126,6 +137,9 @@ public class MapManager : MonoBehaviour {
         player1.gameObject.transform.position = p1NextPos;
         player2.gameObject.transform.position = p2NextPos;
 
+        player1.UpdateRespawnPosition(p1NextPos);
+        player2.UpdateRespawnPosition(p2NextPos);
+
         if (rb1 != null) rb1.position = p1NextPos;
         if (rb2 != null) rb2.position = p2NextPos;
 
@@ -141,5 +155,12 @@ public class MapManager : MonoBehaviour {
 
         player1.enabled = true; player2.enabled = true;
         player1.isTeleporting = false; player2.isTeleporting = false;
+    }
+
+    public float GetCurrentMapCentralX() {
+        if (cameraXPositions != null && currentMapIndex >= 0 && currentMapIndex < cameraXPositions.Count) {
+            return cameraXPositions[currentMapIndex];
+        }
+        return 0f;
     }
 }

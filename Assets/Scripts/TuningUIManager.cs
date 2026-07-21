@@ -1,17 +1,17 @@
-using UnityEngine;
+癤퓎sing UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
 public class TuningUIManager : MonoBehaviour {
-    [Header("조절 대상 플레이어들")]
+    [Header("첨潔")]
     public PlayerController player1;
     public PlayerController player2;
 
-    [Header("UI 슬라이더 연결")]
+    [Header("UI甄")]
     public Slider accelSlider;
     public Slider decelSlider;
 
-    [Header("UI 텍스트(TMP) 연결")]
+    [Header("UI灣트(TMP)")]
     public TextMeshProUGUI accelValueText;
     public TextMeshProUGUI decelValueText;
 
@@ -24,7 +24,7 @@ public class TuningUIManager : MonoBehaviour {
 
         if (player1 == null) return;
 
-        // 슬라이더 작동 최소,최대 범위 조정
+        // 甄 滂 玲,獵
         accelSlider.minValue = 5f; accelSlider.maxValue = 150f;
         decelSlider.minValue = 5f; decelSlider.maxValue = 100f;
 
@@ -49,7 +49,7 @@ public class TuningUIManager : MonoBehaviour {
         if (player1 != null) player1.crosshairDeceleration = value;
         if (player2 != null) player2.crosshairDeceleration = value;
 
-        // 감속 수치가 낮을수록 브레이크가 늦게 잡혀 미끄러지는 관성이 강해짐
+        // 치  洹뮴� 歌  牽
         if (decelValueText != null) decelValueText.text = $"Deceleration: {value:F1}";
     }
 }

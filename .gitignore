@@ -78,4 +78,9 @@ crashlytics-build.properties
 *.slnx
 *복사본*
 extracted_slides/
-
+*.pptx
+read_pdf.py
+update_trash.py
+revolver_utf8.txt
+*_Recovery*
+Assets/_Recovery/

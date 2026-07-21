@@ -1,9 +1,9 @@
-using UnityEngine;
+癤퓎sing UnityEngine;
 
 public class DroppedItem : MonoBehaviour {
     public ItemType itemType = ItemType.Bakas;
 
-    [Header("무기박스 설정")]
+    [Header("黴")]
     public WeaponData weaponConfig;
 
     private void OnTriggerEnter2D(Collider2D other) {
@@ -18,7 +18,7 @@ public class DroppedItem : MonoBehaviour {
 
             case ItemType.WeaponChange:
                 if (weaponConfig != null) {
-                    // 무기를 장착하면서 해당 무기의 최대 탄약만큼 채워줌
+
                     player.EquipNewWeapon(weaponConfig);
                 }
                 break;

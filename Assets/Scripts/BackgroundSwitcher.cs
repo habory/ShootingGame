@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class BackgroundSwitcher : MonoBehaviour
 {
@@ -6,7 +6,7 @@ public class BackgroundSwitcher : MonoBehaviour
     public Sprite background1;
     public Sprite background2;
 
-    [Header("Settings")]
+    [Header("설정")]
     [Min(0.1f)]
     public float switchInterval = 3f;
 
@@ -34,7 +34,7 @@ public class BackgroundSwitcher : MonoBehaviour
         {
             showingFirst = !showingFirst;
             spriteRenderer.sprite = showingFirst ? background1 : background2;
-            FitToScreen(); // 스프라이트 교체 시 재계산
+            FitToScreen();
             timer = switchInterval;
         }
     }

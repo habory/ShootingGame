@@ -1,7 +1,7 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 public class MapBoundaryTrigger : MonoBehaviour {
-    [Header("¼³Á¤")]
+    [Header("ë°©í–¥")]
     public bool isLeftBoundary;
 
     private bool isProcessing = false;
@@ -11,7 +11,7 @@ public class MapBoundaryTrigger : MonoBehaviour {
 
         Trash hittingTrash = other.GetComponent<Trash>();
         if (hittingTrash == null) return;
-        if (hittingTrash.state != TrashState.Flying) return;
+        if (hittingTrash.state == TrashState.Held) return;
 
         isProcessing = true;
 

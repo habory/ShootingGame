@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 
 public enum BoxType { ItemBox, WeaponBox }

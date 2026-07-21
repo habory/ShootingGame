@@ -1,19 +1,19 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
 
 public class PlayerHealth : MonoBehaviour
 {
-    [Header("HP")]
+    [Header("체력")]
     public int maxHP = 12;
 
     public int CurrentHP { get; private set; }
 
-    [Header("체력 UI")]
+    [Header("체력UI")]
     public Image healthImage;
     public Sprite[] healthSprites;
 
-    [Header("피격 깜빡임")]
+    [Header("피격효과")]
     public SpriteRenderer visualRenderer;
 
     private Color originalColor;
@@ -69,7 +69,7 @@ public class PlayerHealth : MonoBehaviour
             }
             else
             {
-                Debug.LogError(gameObject.name + "에 PlayerController가 없습니다.");
+                Debug.LogError(gameObject.name + " has no PlayerController.");
             }
         }
     }

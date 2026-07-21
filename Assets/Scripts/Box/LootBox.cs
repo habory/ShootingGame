@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 public class LootBox : MonoBehaviour {
     public BoxType boxType = BoxType.ItemBox;
@@ -16,11 +16,11 @@ public class LootBox : MonoBehaviour {
                 if (boxType == BoxType.WeaponBox) Destroy(dropped, 10f);
             }
             else {
-                Debug.LogWarning($"{gameObject.name}: ÁöÁ¤µÈ ¹è¿­ ÇÁ¸®ÆÕ ¿¡¼Â´©¶ô");
+                Debug.LogWarning($"{gameObject.name}:  è¿­  Â´");
             }
         }
         else {
-            Debug.LogWarning($"{gameObject.name}: Drop Prefabs Ä­ÀÌ ºñ¾îÀÖÀ½");
+            Debug.LogWarning($"{gameObject.name}: Drop Prefabs Ä­ ");
         }
 
         Destroy(gameObject);
