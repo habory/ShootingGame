@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
 
@@ -256,6 +256,14 @@ public class PlayerController : MonoBehaviour {
         defaultSniper.maxAmmo = 6;
         EquipNewWeapon(defaultSniper);
         SetDeathUI(false, false);
+
+        if (reloadGaugeImage != null) {
+            reloadGaugeImage.gameObject.SetActive(false);
+            Transform parent = reloadGaugeImage.transform.parent;
+            if (parent != null && parent.GetComponent<Canvas>() == null) {
+                parent.gameObject.SetActive(false);
+            }
+        }
     }
 
     public void AddMoveSpeed(float amount) { moveSpeed += amount; }
@@ -362,7 +370,7 @@ public class PlayerController : MonoBehaviour {
             if (staminaFill[i] == null) continue;
             staminaFill[i].fillAmount = Mathf.Clamp(stamina - (oneBar * i), 0f, oneBar) / oneBar;
         }
-        if (staminaUIRoot != null) staminaUIRoot.gameObject.SetActive(stamina < maxStamina);
+        if (staminaUIRoot != null) staminaUIRoot.gameObject.SetActive(true);
     }
 
     void HandleTimers() {
@@ -415,24 +423,35 @@ public class PlayerController : MonoBehaviour {
     }
 
     void ThrowTrash(float finalForce) {
+        if (holdingTrash == null) return;
+
         float throwCost = maxStamina / 3f;
         if (stamina < throwCost) return;
+
         stamina -= throwCost;
         if (stamina < 0f) stamina = 0f;
+
         Trash trash = holdingTrash;
         holdingTrash = null;
         trash.state = TrashState.Flying;
         trash.transform.SetParent(null);
+
         Collider2D trashCol = trash.GetComponent<Collider2D>();
         if (trashCol != null) {
-            Physics2D.IgnoreCollision(playerCollider, trashCol, false);
+            // 플레이어 자신의 몸체와 부딪혀 튕겨 떨어지지 않도록 무시 유지
+            Physics2D.IgnoreCollision(playerCollider, trashCol, true);
             trashCol.enabled = true;
         }
+
         Rigidbody2D trashRb = trash.GetComponent<Rigidbody2D>();
         if (trashRb != null) {
             trashRb.simulated = true;
             trashRb.linearVelocity = Vector2.zero;
-            trashRb.AddForce(lastMoveDirection.normalized * finalForce, ForceMode2D.Impulse);
+            
+            // 바라보는 방향 및 상향 추진력 부여
+            Vector2 dir = lastMoveDirection != Vector2.zero ? lastMoveDirection.normalized : (spriteFacesRight ? Vector2.right : Vector2.left);
+            Vector2 throwVector = (dir + Vector2.up * 0.35f).normalized * finalForce;
+            trashRb.AddForce(throwVector, ForceMode2D.Impulse);
         }
     }
 
@@ -727,14 +746,14 @@ public class PlayerController : MonoBehaviour {
         if (activeWeapon != null && activeWeapon.weaponType == WeaponType.MachineGun)
             effectiveRadius = Mathf.Max(hitRadius, 0.45f);
 
-        // 1. 들고 있는 쓰레기 위치 정밀 조준 검사
-        if (targetHealth != null) {
-            PlayerController targetPlayer = targetHealth.GetComponent<PlayerController>();
-            if (targetPlayer != null && targetPlayer.holdingTrash != null) {
-                float trashDist = Vector2.Distance(firePos, targetPlayer.holdingTrash.transform.position);
-                if (trashDist <= Mathf.Max(effectiveRadius, 0.6f)) {
-                    Trash trashToExplode = targetPlayer.holdingTrash;
-                    targetPlayer.holdingTrash = null;
+        // 1. 들고 있는 쓰레기 위치 정밀 조준 검사 (모든 플레이어 대상)
+        PlayerController[] allPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+        foreach (PlayerController p in allPlayers) {
+            if (p != null && p.holdingTrash != null && p.holdingTrash.CanExplode) {
+                float trashDist = Vector2.Distance(firePos, p.holdingTrash.transform.position);
+                if (trashDist <= Mathf.Max(effectiveRadius, 0.8f)) {
+                    Trash trashToExplode = p.holdingTrash;
+                    p.holdingTrash = null;
                     trashToExplode.Explode();
                     return;
                 }
@@ -749,7 +768,7 @@ public class PlayerController : MonoBehaviour {
                 Trash trash = hit.GetComponent<Trash>();
                 if (trash == null) trash = hit.GetComponentInParent<Trash>();
 
-                if (trash != null && trash.state != TrashState.Exploded) {
+                if (trash != null && trash.state != TrashState.Exploded && trash.CanExplode) {
                     PlayerController holder = trash.GetComponentInParent<PlayerController>();
                     if (holder != null) {
                         holder.holdingTrash = null;
@@ -835,6 +854,10 @@ public class PlayerController : MonoBehaviour {
         isReloading = true;
         float elapsed = 0f;
         if (reloadGaugeImage != null) {
+            Transform parent = reloadGaugeImage.transform.parent;
+            if (parent != null && parent.GetComponent<Canvas>() == null) {
+                parent.gameObject.SetActive(true);
+            }
             reloadGaugeImage.gameObject.SetActive(true);
             reloadGaugeImage.fillAmount = 0f;
         }
@@ -846,6 +869,10 @@ public class PlayerController : MonoBehaviour {
         if (reloadGaugeImage != null) {
             reloadGaugeImage.fillAmount = 1f;
             reloadGaugeImage.gameObject.SetActive(false);
+            Transform parent = reloadGaugeImage.transform.parent;
+            if (parent != null && parent.GetComponent<Canvas>() == null) {
+                parent.gameObject.SetActive(false);
+            }
         }
         if (activeWeapon != null) {
             if (activeWeapon.weaponType == WeaponType.Sniper) {

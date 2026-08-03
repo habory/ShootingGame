@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 public enum TrashState { Ground, Held, Dark, Flying, Exploded }
 
@@ -22,7 +22,16 @@ public class Trash : MonoBehaviour {
         }
     }
 
+    [Header("폭발쿨다운")]
+    public float explosionCooldown = 3.0f;
+    private float lastExplodeTime = -999f;
+    public bool CanExplode => Time.time >= lastExplodeTime + explosionCooldown;
+
     public void Explode() {
+        if (!CanExplode) return;
+
+        lastExplodeTime = Time.time;
+
         if (explosionPrefab != null) {
             GameObject expObj = Instantiate(explosionPrefab, transform.position, Quaternion.identity);
             Explosion exp = expObj.GetComponent<Explosion>();
@@ -31,28 +40,18 @@ public class Trash : MonoBehaviour {
             }
         }
 
-        GameObject spawnTarget = trashPrefab;
+        // 쓰레기가 사라지지 않고 필드에 그대로 남아있도록 처리
+        transform.SetParent(null);
+        state = TrashState.Ground;
 
-        if (spawnTarget == null) {
-            GameObject shadowClone = Instantiate(gameObject);
-            shadowClone.SetActive(false);
-            Trash cloneComponent = shadowClone.GetComponent<Trash>();
-            if (cloneComponent != null) {
-                cloneComponent.state = TrashState.Ground;
-            }
-            spawnTarget = shadowClone;
+        Collider2D trashCol = GetComponent<Collider2D>();
+        if (trashCol != null) {
+            trashCol.enabled = true;
         }
 
-        Vector3 spawnPos = initialPosition;
-        if (MapManager.Instance != null) {
-            float centralX = MapManager.Instance.GetCurrentMapCentralX();
-            spawnPos = new Vector3(centralX, initialPosition.y, initialPosition.z);
+        Rigidbody2D trashRb = GetComponent<Rigidbody2D>();
+        if (trashRb != null) {
+            trashRb.simulated = true;
         }
-
-        GameObject helperObj = new GameObject("TrashRespawnHelper");
-        TrashRespawnHelper helper = helperObj.AddComponent<TrashRespawnHelper>();
-        helper.Setup(spawnTarget, spawnPos, 3.0f, trashPrefab == null);
-
-        Destroy(gameObject);
     }
 }
