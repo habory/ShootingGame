@@ -63,9 +63,18 @@ public class PlayerController : MonoBehaviour {
     [Header("대시")]
     public float doubleTapTime = 0.3f;
 
-    private float lastLeftTapTime = -1f;
-    private float lastRightTapTime = -1f;
+    private float lastLeftTapTime = -10f;
+    private float lastRightTapTime = -10f;
     private bool isRunning = false;
+
+    // 어떤 방향키로 달리고 있는지 기억
+    private KeyCode runningKey = KeyCode.None;
+
+    // 달리던 키를 뗀 뒤 구르기 입력을 기다리는 상태
+    private bool waitingForRollInput = false;
+
+    // 구르기 입력 가능 마지막 시간
+    private float rollInputDeadline = -1f;
 
     [Header("지면감지")]
     public Transform groundCheckPoint;
@@ -341,6 +350,10 @@ public class PlayerController : MonoBehaviour {
     public void ApplyExplosionHit(Vector2 explosionPosition, float knockbackForce, float stunTime) {
         if (!isAlive) return;
         ExitAim();
+        if (isRolling)
+        {
+            IgnoreTrashCollision(false);
+        }
         isRolling = false; isRunning = false; isChargingThrow = false;
         if (playerAnimator != null) {
             playerAnimator.SetBool(runBoolName, false);
@@ -550,28 +563,155 @@ public class PlayerController : MonoBehaviour {
         rb.AddForce(Vector2.up * knockbackForce, ForceMode2D.Impulse);
     }
 
-    void StartRoll(Vector2 direction, KeyCode key) {
+    bool HandleRunAndRollInput(
+    KeyCode key,
+    Vector2 direction,
+    ref float lastTapTime)
+    {
+        // 달리던 키를 뗀 순간부터 0.5초 계산 시작
+        if (Input.GetKeyUp(key) &&
+            isRunning &&
+            runningKey == key)
+        {
+            isRunning = false;
+            waitingForRollInput = true;
+            rollInputDeadline = Time.time + rollChainTime;
+        }
+
+        // 0.5초가 지나면 구르기 입력 기회 종료
+        if (waitingForRollInput &&
+            Time.time > rollInputDeadline)
+        {
+            waitingForRollInput = false;
+            rollInputDeadline = -1f;
+        }
+
+        // 키를 누른 순간이 아니면 아래는 실행하지 않음
+        if (!Input.GetKeyDown(key))
+            return false;
+
+        // 달리던 키를 뗀 후 0.5초 안에 같은 키를 다시 누르면 구르기
+        if (waitingForRollInput &&
+            runningKey == key &&
+            Time.time <= rollInputDeadline &&
+            stamina >= rollStaminaCost)
+        {
+            waitingForRollInput = false;
+            rollInputDeadline = -1f;
+
+            StartRoll(direction, key);
+            return true;
+        }
+
+        // 같은 방향키를 빠르게 두 번 누르면 달리기
+        if (Time.time - lastTapTime <= doubleTapTime)
+        {
+            isRunning = true;
+            runningKey = key;
+
+            waitingForRollInput = false;
+            rollInputDeadline = -1f;
+
+            lastTapTime = -10f;
+        }
+        else
+        {
+            // 첫 번째 입력
+            isRunning = false;
+            lastTapTime = Time.time;
+        }
+
+        return false;
+    }
+
+    void IgnoreTrashCollision(bool ignore)
+    {
+        if (playerCollider == null)
+            return;
+
+        Trash[] trashObjects =
+            FindObjectsByType<Trash>(FindObjectsSortMode.None);
+
+        foreach (Trash trash in trashObjects)
+        {
+            if (trash == null)
+                continue;
+
+            Collider2D[] trashColliders =
+                trash.GetComponentsInChildren<Collider2D>(true);
+
+            foreach (Collider2D trashCollider in trashColliders)
+            {
+                if (trashCollider == null)
+                    continue;
+
+                Physics2D.IgnoreCollision(
+                    playerCollider,
+                    trashCollider,
+                    ignore
+                );
+            }
+        }
+    }
+    void StartRoll(Vector2 direction, KeyCode key)
+    {
         isRolling = true;
+        isRunning = false;
+
+        waitingForRollInput = false;
+        rollInputDeadline = -1f;
+
         rollTimer = rollTime;
         rollDirection = direction.normalized;
         lastRollKey = key;
+
+        // 구르기 중 쓰레기 통과
+        IgnoreTrashCollision(true);
+
         SetRollAnimation(true);
-        if (playerAnimator != null) playerAnimator.Play("Roll", 0, 0f);
+
+        if (playerAnimator != null)
+            playerAnimator.Play("Roll", 0, 0f);
+
         UpdateFacingDirection(direction.x);
+
         stamina -= rollStaminaCost;
-        if (stamina < 0f) stamina = 0f;
-        rb.linearVelocity = new Vector2(rollDirection.x * rollSpeed, rb.linearVelocity.y);
+
+        if (stamina < 0f)
+            stamina = 0f;
+
+        rb.linearVelocity = new Vector2(
+            rollDirection.x * rollSpeed,
+            rb.linearVelocity.y
+        );
     }
 
-    void HandleRoll() {
+    void HandleRoll()
+    {
         rollTimer -= Time.deltaTime;
-        rb.linearVelocity = new Vector2(rollDirection.x * rollSpeed, rb.linearVelocity.y);
-        if (rollTimer <= 0f) {
+
+        rb.linearVelocity = new Vector2(
+            rollDirection.x * rollSpeed,
+            rb.linearVelocity.y
+        );
+
+        if (rollTimer <= 0f)
+        {
             isRolling = false;
             isRunning = true;
+            runningKey = lastRollKey;
+
             lastRollEndTime = Time.time;
+
             SetRollAnimation(false);
-            rb.linearVelocity = new Vector2(rollDirection.x * runSpeed, rb.linearVelocity.y);
+
+            // 구르기 종료 후 쓰레기와 다시 충돌
+            IgnoreTrashCollision(false);
+
+            rb.linearVelocity = new Vector2(
+                rollDirection.x * runSpeed,
+                rb.linearVelocity.y
+            );
         }
     }
 
@@ -583,15 +723,20 @@ public class PlayerController : MonoBehaviour {
         else if (dir > 0f) lastMoveDirection = Vector2.right;
         UpdateFacingDirection(dir);
 
-        if (Input.GetKeyDown(leftKey)) {
-            if (Time.time - lastRollEndTime <= rollChainTime && lastRollKey == leftKey && stamina >= rollStaminaCost) { StartRoll(Vector2.left, leftKey); return; }
-            if (Time.time - lastLeftTapTime <= doubleTapTime && stamina >= rollStaminaCost) { StartRoll(Vector2.left, leftKey); return; }
-            lastLeftTapTime = Time.time;
+        if (HandleRunAndRollInput(
+            leftKey,
+            Vector2.left,
+            ref lastLeftTapTime))
+        {
+            return;
         }
-        if (Input.GetKeyDown(rightKey)) {
-            if (Time.time - lastRollEndTime <= rollChainTime && lastRollKey == rightKey && stamina >= rollStaminaCost) { StartRoll(Vector2.right, rightKey); return; }
-            if (Time.time - lastRightTapTime <= doubleTapTime && stamina >= rollStaminaCost) { StartRoll(Vector2.right, rightKey); return; }
-            lastRightTapTime = Time.time;
+
+        if (HandleRunAndRollInput(
+            rightKey,
+            Vector2.right,
+            ref lastRightTapTime))
+        {
+            return;
         }
 
         bool isMoving = dir != 0f;
@@ -603,7 +748,13 @@ public class PlayerController : MonoBehaviour {
             if (stamina > maxStamina) stamina = maxStamina;
         }
 
-        SetRunAnimation(isMoving);
+        bool shouldPlayRun =
+            isMoving &&
+            isRunning &&
+            IsGrounded &&
+            stamina > 0f;
+
+        SetRunAnimation(shouldPlayRun);
         float currentSpeed = isMoving ? (isRunning ? runSpeed : moveSpeed) : 0f;
         if (rb != null && rb.simulated) rb.linearVelocity = new Vector2(dir * currentSpeed, rb.linearVelocity.y);
 
@@ -911,6 +1062,10 @@ public class PlayerController : MonoBehaviour {
     IEnumerator DeathRespawnRoutine() {
         isRespawning = true;
         ExitAim();
+        if (isRolling)
+        {
+            IgnoreTrashCollision(false);
+        }
         isRolling = false; isChargingThrow = false; isStunned = false;
         isAiming = false; isKnockRecovering = false;
 

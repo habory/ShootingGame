@@ -1,57 +1,98 @@
 using UnityEngine;
+using System.Collections;
 
-public enum TrashState { Ground, Held, Dark, Flying, Exploded }
+public enum TrashState
+{
+    Ground,
+    Held,
+    Flying,
+    Exploded
+}
 
-public class Trash : MonoBehaviour {
-    public TrashState state;
+public class Trash : MonoBehaviour
+{
+    public TrashState state = TrashState.Ground;
+
+    [Header("폭발 애니메이션")]
     public Animator trashAnimator;
-    public string explodedBoolName = "Exploded";
 
-    [Header("재생성설정")]
-    public GameObject trashPrefab;
-    public GameObject explosionPrefab;
-    private Vector3 initialPosition;
+    [Tooltip("폭발 애니메이션 길이")]
+    public float explosionTime = 0.5f;
 
-    void Awake() {
-        initialPosition = transform.position;
+    private bool hasExploded = false;
+
+    public bool CanExplode
+    {
+        get
+        {
+            return !hasExploded;
+        }
     }
 
-    private void OnCollisionEnter2D(Collision2D collision) {
-        if (state == TrashState.Flying) {
+    private Rigidbody2D trashRb;
+    private Collider2D trashCol;
+
+    void Awake()
+    {
+        if (trashAnimator == null)
+        {
+            trashAnimator = GetComponent<Animator>();
+        }
+
+        trashRb = GetComponent<Rigidbody2D>();
+        trashCol = GetComponent<Collider2D>();
+    }
+
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (state == TrashState.Flying)
+        {
             state = TrashState.Ground;
         }
     }
 
-    [Header("폭발쿨다운")]
-    public float explosionCooldown = 3.0f;
-    private float lastExplodeTime = -999f;
-    public bool CanExplode => Time.time >= lastExplodeTime + explosionCooldown;
+    public void Explode()
+    {
+        if (hasExploded)
+            return;
 
-    public void Explode() {
-        if (!CanExplode) return;
+        hasExploded = true;
+        state = TrashState.Exploded;
 
-        lastExplodeTime = Time.time;
-
-        if (explosionPrefab != null) {
-            GameObject expObj = Instantiate(explosionPrefab, transform.position, Quaternion.identity);
-            Explosion exp = expObj.GetComponent<Explosion>();
-            if (exp != null) {
-                exp.damage = 5;
-            }
+        if (trashRb != null)
+        {
+            trashRb.linearVelocity = Vector2.zero;
         }
 
-        // 쓰레기가 사라지지 않고 필드에 그대로 남아있도록 처리
-        transform.SetParent(null);
-        state = TrashState.Ground;
+        if (trashAnimator != null)
+        {
+            trashAnimator.ResetTrigger("Explode");
+            trashAnimator.SetTrigger("Explode");
+        }
+        else
+        {
+            Debug.LogError(gameObject.name + "에 Animator가 없습니다.");
+        }
 
-        Collider2D trashCol = GetComponent<Collider2D>();
-        if (trashCol != null) {
+        StartCoroutine(ResetExplosion());
+    }
+
+    IEnumerator ResetExplosion()
+    {
+        yield return new WaitForSeconds(explosionTime);
+
+        if (trashRb != null)
+        {
+            trashRb.simulated = true;
+            trashRb.linearVelocity = Vector2.zero;
+        }
+
+        if (trashCol != null)
+        {
             trashCol.enabled = true;
         }
 
-        Rigidbody2D trashRb = GetComponent<Rigidbody2D>();
-        if (trashRb != null) {
-            trashRb.simulated = true;
-        }
+        state = TrashState.Ground;
+        hasExploded = false;
     }
 }

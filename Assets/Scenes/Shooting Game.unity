@@ -13050,6 +13050,10 @@ PrefabInstance:
       propertyPath: explosionPrefab
       value: 
       objectReference: {fileID: 629332956052397318, guid: 119bf5232fb041a42ac39c25963f8579, type: 3}
+    - target: {fileID: 849654726946168934, guid: 21fa003876d1ddf4d96760cdd654d6a5, type: 3}
+      propertyPath: explodedBoolName
+      value: Explode
+      objectReference: {fileID: 0}
     - target: {fileID: 5219111731238569378, guid: 21fa003876d1ddf4d96760cdd654d6a5, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
