@@ -95,7 +95,7 @@ public class PlayerController : MonoBehaviour {
     public float mediumFallHeight = 4f;
     public float highFallHeight = 8f;
     public float mediumLandStunTime = 0.3f;
-    public float highLandStunTime = 0.8f;
+    public float highLandStunTime = 1f;
     public float mediumLandKnockback = 2f;
     public float highLandKnockback = 5f;
 
@@ -167,6 +167,8 @@ public class PlayerController : MonoBehaviour {
     public float fallMultiplier = 3.5f;
     [Tooltip("저점프배수")]
     public float lowJumpMultiplier = 3f;
+
+    private bool isHoldingJump = false;
 
     [Header("쓰레기키")]
     public KeyCode throwKey = KeyCode.Space;
@@ -303,6 +305,9 @@ public class PlayerController : MonoBehaviour {
         HandleFallAnimation();
         HandleTimers();
 
+        if (Input.GetKeyUp(jumpKey))
+            isHoldingJump = false;
+
         if (isStunned) {
             stunTimer -= Time.deltaTime;
             if (stunTimer <= 0f) {
@@ -326,7 +331,7 @@ public class PlayerController : MonoBehaviour {
         if (isAiming) { SetRunAnimation(false); HandleAimMode(); }
         else HandleMoveMode();
 
-        if (!isAiming) ApplySnappyGravity();
+        ApplySnappyGravity();
         UpdateStaminaBar();
     }
 
@@ -393,25 +398,46 @@ public class PlayerController : MonoBehaviour {
         else jumpBufferCounter -= Time.deltaTime;
     }
 
-    void HandleTrashPickup() {
-        if (Input.GetKeyDown(downKey) && holdingTrash == null) TryPickupTrash();
+    void HandleTrashPickup()
+    {
+    
+        if (!isAiming &&
+            Input.GetKeyDown(downKey) &&
+            holdingTrash == null)
+        {
+            TryPickupTrash();
+        }
 
-        if (holdingTrash != null && Input.GetKeyDown(throwKey)) {
+        if (holdingTrash != null && Input.GetKeyDown(throwKey))
+        {
             isChargingThrow = true;
             throwChargeTimer = 0f;
         }
 
-        if (Input.GetKey(throwKey) && isChargingThrow) {
+        if (Input.GetKey(throwKey) && isChargingThrow)
+        {
             throwChargeTimer += Time.deltaTime;
-            if (throwChargeTimer > maxChargeTime) throwChargeTimer = maxChargeTime;
+
+            if (throwChargeTimer > maxChargeTime)
+                throwChargeTimer = maxChargeTime;
         }
 
-        if (Input.GetKeyUp(throwKey) && isChargingThrow) {
+        if (Input.GetKeyUp(throwKey) && isChargingThrow)
+        {
             float chargeRatio = throwChargeTimer / maxChargeTime;
-            float finalForce = Mathf.Lerp(minThrowForce, maxThrowForce, chargeRatio);
-            if (chargeRatio <= throwSplitChargeRatio) PlayShortThrowAnimation();
-            else PlayLongThrowAnimation();
+            float finalForce = Mathf.Lerp(
+                minThrowForce,
+                maxThrowForce,
+                chargeRatio
+            );
+
+            if (chargeRatio <= throwSplitChargeRatio)
+                PlayShortThrowAnimation();
+            else
+                PlayLongThrowAnimation();
+
             ThrowTrash(finalForce);
+
             isChargingThrow = false;
             throwChargeTimer = 0f;
         }
@@ -540,19 +566,61 @@ public class PlayerController : MonoBehaviour {
         playerAnimator.SetTrigger(landTriggerName);
     }
 
-    void HandleLandingStun() {
-        if (isKnockRecovering) { wasGroundedLastFrame = IsGrounded; return; }
-        if (!wasGroundedLastFrame && !IsGrounded && rb.linearVelocity.y < 0f && !isFalling) {
+    void HandleLandingStun()
+    {
+        if (isKnockRecovering)
+        {
+            wasGroundedLastFrame = IsGrounded;
+            return;
+        }
+
+        // 낙하 시작
+        if (!wasGroundedLastFrame &&
+            !IsGrounded &&
+            rb.linearVelocity.y < 0f &&
+            !isFalling)
+        {
             isFalling = true;
             fallStartY = transform.position.y;
         }
-        if (!wasGroundedLastFrame && IsGrounded && isFalling) {
-            float fallHeight = fallStartY - transform.position.y;
-            if (fallHeight >= highFallHeight) ApplyLandingStun(highLandStunTime, highLandKnockback);
-            else if (fallHeight >= mediumFallHeight) { PlayLandAnimation(); ApplyLandingStun(mediumLandStunTime, mediumLandKnockback); }
-            else if (fallHeight >= lowLandMinHeight) PlayLandAnimation();
+
+        // 착지
+        if (!wasGroundedLastFrame &&
+            IsGrounded &&
+            isFalling)
+        {
+            float fallHeight =
+                fallStartY - transform.position.y;
+
+            // 높은 낙하
+            if (fallHeight >= highFallHeight)
+            {
+                PlayLandAnimation();
+
+                ApplyLandingStun(
+                    highLandStunTime,
+                    highLandKnockback
+                );
+            }
+            // 중간 낙하
+            else if (fallHeight >= mediumFallHeight)
+            {
+                PlayLandAnimation();
+
+                ApplyLandingStun(
+                    mediumLandStunTime,
+                    mediumLandKnockback
+                );
+            }
+            // 낮은 낙하
+            else if (fallHeight >= lowLandMinHeight)
+            {
+                PlayLandAnimation();
+            }
+
             isFalling = false;
         }
+
         wasGroundedLastFrame = IsGrounded;
     }
 
@@ -762,8 +830,17 @@ public class PlayerController : MonoBehaviour {
             StandingPlatform.gameObject.layer == LayerMask.NameToLayer("OneWayPlatform"))
             StartCoroutine(DropThroughPlatform());
 
-        if (jumpBufferCounter > 0f && coyoteTimeCounter > 0f) {
-            if (rb != null && rb.simulated) rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+        if (jumpBufferCounter > 0f && coyoteTimeCounter > 0f)
+        {
+            if (rb != null && rb.simulated)
+            {
+                rb.linearVelocity =
+                    new Vector2(rb.linearVelocity.x, jumpForce);
+            }
+
+            
+            isHoldingJump = true;
+
             jumpBufferCounter = 0f;
             coyoteTimeCounter = 0f;
         }
@@ -857,22 +934,47 @@ public class PlayerController : MonoBehaviour {
         }
     }
 
-    void ApplySnappyGravity() {
-        if (rb.linearVelocity.y < 0)
-            rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (fallMultiplier - 1) * Time.deltaTime;
-        else if (rb.linearVelocity.y > 0 && !Input.GetKey(jumpKey))
-            rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (lowJumpMultiplier - 1) * Time.deltaTime;
+    void ApplySnappyGravity()
+    {
+        if (rb.linearVelocity.y < 0f)
+        {
+            rb.linearVelocity +=
+                Vector2.up *
+                Physics2D.gravity.y *
+                (fallMultiplier - 1f) *
+                Time.deltaTime;
+        }
+        else if (rb.linearVelocity.y > 0f && !isHoldingJump)
+        {
+            rb.linearVelocity +=
+                Vector2.up *
+                Physics2D.gravity.y *
+                (lowJumpMultiplier - 1f) *
+                Time.deltaTime;
+        }
     }
 
-    void EnterAim() {
+    void EnterAim()
+    {
         if (isReloading) return;
+
+        
+        isHoldingJump = false;
+
         isAiming = true;
         isMachineGunReadyToFire = false;
+
         crosshairVelocity = Vector2.zero;
         recoilOffset = Vector2.zero;
-        if (activeWeapon != null && activeWeapon.weaponType == WeaponType.Sniper)
+
+        if (activeWeapon != null &&
+            activeWeapon.weaponType == WeaponType.Sniper)
+        {
             SetSniperAimAnimation(true);
-        if (crosshairObj != null) {
+        }
+
+        if (crosshairObj != null)
+        {
             crosshairObj.transform.position = transform.position;
             crosshairObj.SetActive(true);
         }
